@@ -25,6 +25,30 @@ const glossary = [
   ["Constructor","The team/constructor competing with its cars and drivers."],
 ];
 
+
+const f1Photos = [
+  {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/2024-08-25_Motorsport%2C_Formel_1%2C_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3919_by_Stepro.jpg/1280px-2024-08-25_Motorsport%2C_Formel_1%2C_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3919_by_Stepro.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:2024-08-25_Motorsport%2C_Formel_1%2C_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3919_by_Stepro.jpg",
+    "author": "Steffen Prößdorf",
+    "alt": "Ferrari SF-24 at the 2024 Dutch Grand Prix"
+  },
+  {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Starting_grid_on_2021_Russian_Grand_Prix_01.jpg/1280px-Starting_grid_on_2021_Russian_Grand_Prix_01.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Starting_grid_on_2021_Russian_Grand_Prix_01.jpg",
+    "author": "Rubin16",
+    "alt": "Formula 1 starting grid at the 2021 Russian Grand Prix"
+  },
+  {
+    "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/FIA_F1_Austria_2024_Nr._4_Norris_(side).jpg/1280px-FIA_F1_Austria_2024_Nr._4_Norris_(side).jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2024_Nr._4_Norris_(side).jpg",
+    "author": "Lukas Raich",
+    "alt": "McLaren MCL38 side profile at the 2024 Austrian Grand Prix"
+  }
+];
+function PhotoCredit({index}) { const p=f1Photos[index]; return <span className="photoCredit"><a href={p.source} target="_blank" rel="noreferrer">{p.author}</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></span>; }
+function F1Photo({index,className, eager=false}) { const p=f1Photos[index]; return <img className={className} src={p.src} alt={p.alt} loading={eager?"eager":"lazy"} decoding="async" onError={e=>{e.currentTarget.style.visibility="hidden";}}/>; }
+
 function App(){
   const [page,setPage]=useState("overview");
   const [model,setModel]=useState("xgboost");
@@ -102,7 +126,7 @@ function Overview({setPage,loadDemo,demo,file,model,setModel,run,busy}){
        <p>Upload an F1 dataset, choose a machine-learning model, simulate race outcomes and explore how championship standings could evolve.</p>
        <div className="heroBtns"><button className="primary" onClick={()=>document.querySelector('input[type=file]').click()}><Upload size={17}/> Upload Dataset</button><button className="ghost" onClick={()=>setPage("learn")}><BookOpen size={17}/> Learn F1</button></div>
      </div>
-     <div className="heroImage"><img src="/images/apex-hero.svg" alt="Abstract F1 race circuit visualization"/></div><div className="telemetry">
+     <div className="heroImage"><F1Photo index={0} eager/></div><PhotoCredit index={0}/><div className="telemetry">
        <div className="telemetryTop"><span>APEX / TELEMETRY</span><b>SIMULATION READY</b></div>
        <div className="track"><div className="trackLine"></div><div className="car">▰</div><div className="speed">312 <small>KM/H</small></div></div>
        <div className="telemetryGrid"><span>SECTOR <b>02</b></span><span>LAP <b>14 / 57</b></span><span>GAP <b>+0.482</b></span></div>
@@ -122,7 +146,7 @@ function Overview({setPage,loadDemo,demo,file,model,setModel,run,busy}){
        <button className="runBtn" disabled={busy} onClick={()=>run("/api/simulate")}>{busy?<span className="loader"></span>:<Play size={17}/>} {busy?"Running...":"Run Prediction"}</button>
      </div>
    </section>
-   <section className="visualFeature"><img src="/images/f1-weekend.svg" alt="F1 weekend timeline"/><div><span className="eyebrow">BEGINNER GUIDE</span><h3>From Practice to Podium</h3><p>Understand the F1 weekend before diving into predictions.</p></div></section><section className="threeCards">
+   <section className="visualFeature"><div className="weekendPhoto"><F1Photo index={1}/><PhotoCredit index={1}/></div><div><span className="eyebrow">BEGINNER GUIDE</span><h3>From Practice to Podium</h3><p>Understand the F1 weekend before diving into predictions.</p></div></section><section className="threeCards">
      <Feature icon={BrainCircuit} title="3 ML Models" text="Compare Linear Regression, MLP Regressor and XGBoost." onClick={()=>setPage("models")}/>
      <Feature icon={Trophy} title="Championship Engine" text="Convert predicted finishes into championship points and standings." onClick={()=>setPage("championship")}/>
      <Feature icon={BookOpen} title="F1 Beginner Guide" text="Learn qualifying, tyres, points, flags, strategy and race rules." onClick={()=>setPage("learn")}/>
@@ -193,9 +217,7 @@ function TyreLab(){
 function CarDiagram(){
  const [part,setPart]=useState("frontWing");
  const info={frontWing:["Front Wing","Creates front-end downforce and influences airflow into the car."],floor:["Floor / Ground Effect","The floor generates a large share of aerodynamic downforce."],halo:["Halo","Cockpit protection structure designed to protect the driver's head."],rearWing:["Rear Wing","Balances downforce and drag at the rear of the car."],tyres:["Tyres","The only contact patch with the track; compound choice changes grip and longevity."]};
- return <div className="carDiagram"><div className="carStage"><svg viewBox="0 0 900 300" role="img" aria-label="Interactive Formula 1 car diagram"><ellipse cx="450" cy="150" rx="265" ry="55" fill="#17191e" stroke="#333842"/><path d="M180 150 L290 128 L360 116 L540 116 L610 128 L720 150 L610 172 L540 184 L360 184 L290 172 Z" fill="#e10600"/><path d="M320 127 L385 85 L515 85 L580 127" fill="#242831" stroke="#555" strokeWidth="5"/><rect x="420" y="92" width="60" height="35" rx="16" fill="#090a0c"/><path d="M150 136 L265 136 L250 164 L150 164" fill="#d9dce0"/><path d="M650 136 L750 136 L765 164 L650 164" fill="#d9dce0"/><g fill="#050608" stroke="#555"><circle cx="285" cy="125" r="28"/><circle cx="285" cy="175" r="28"/><circle cx="615" cy="125" r="28"/><circle cx="615" cy="175" r="28"/></g><path d="M425 74 Q450 45 475 74" fill="none" stroke="#e10600" strokeWidth="6"/>
- {[[180,120,'frontWing'],[360,106,'floor'],[450,57,'halo'],[720,120,'rearWing'],[285,215,'tyres']].map(([x,y,key])=><g key={key} onClick={()=>setPart(key)} className="carHotspot"><circle cx={x} cy={y} r="11" fill={part===key?'#fff':'#e10600'}/><circle cx={x} cy={y} r="4" fill="#e10600"/></g>)}
- </svg><div className="carHint"><CircleHelp size={13}/> Click a hotspot</div></div><div className="carInfo"><span className="eyebrow">CAR SYSTEM</span><h4>{info[part][0]}</h4><p>{info[part][1]}</p><div className="carInfoLine"><span>WHY IT MATTERS</span><b>Performance + race strategy</b></div></div></div>
+ return <div className="carDiagram"><div className="carStage"><div className="carPhoto"><F1Photo index={2}/>{[[9,61,'frontWing'],[54,65,'floor'],[44,42,'halo'],[95,40,'rearWing'],[24,60,'tyres']].map(([x,y,key])=><button key={key} type="button" style={{left:x+'%',top:y+'%'}} className={'photoHotspot '+(part===key?'active':'')} onClick={()=>setPart(key)} aria-label={info[key][0]} aria-pressed={part===key} title={info[key][0]}/>)}</div><PhotoCredit index={2}/><div className="carPartButtons">{Object.keys(info).map(key=><button key={key} type="button" aria-pressed={part===key} onClick={()=>setPart(key)}>{info[key][0]}</button>)}</div><div className="carHint"><CircleHelp size={13}/> Click a hotspot</div></div><div className="carInfo"><span className="eyebrow">CAR SYSTEM</span><h4>{info[part][0]}</h4><p>{info[part][1]}</p><div className="carInfoLine"><span>WHY IT MATTERS</span><b>Performance + race strategy</b></div></div></div>
 }
 
 function LearnF1(){
@@ -210,7 +232,7 @@ function LearnF1(){
  };
  return <div className="content"><section className="intro"><span className="eyebrow">LEARN F1 / BEGINNER MODE</span><h2>Welcome to Formula 1.</h2><p>No prior F1 knowledge required. Learn the rules and vocabulary before exploring predictions.</p></section>
  <div className="learnTabs">{Object.keys(topics).map(k=><button className={tab===k?"active":""} onClick={()=>setTab(k)} key={k}>{topics[k][0]}</button>)}</div>
- <div className="learnHero"><img className="learnCar" src="/images/f1-car.svg" alt="Stylized Formula 1 car"/><div className="learnIcon"><Flag size={28}/></div><div><h3>{topics[tab][0]}</h3><p>{topics[tab][1]}</p></div></div>
+ <div className="learnHero"><F1Photo index={2} className="learnCar"/><PhotoCredit index={2}/><div className="learnIcon"><Flag size={28}/></div><div><h3>{topics[tab][0]}</h3><p>{topics[tab][1]}</p></div></div>
  <div className="learnCards"><div className="panel"><h3>{topics[tab][2]}</h3><p>{topics[tab][3]}</p></div><div className="panel"><h3>Quick glossary</h3><div className="glossary">{glossary.slice(0,5).map(([a,b])=><div key={a}><b>{a}</b><span>{b}</span></div>)}</div></div></div><TyreLab/><section className="panel carSection"><div className="sectionHead"><div><span className="eyebrow">INTERACTIVE CAR</span><h3>What makes an F1 car fast?</h3></div><CarFront size={18}/></div><CarDiagram/></section>
  <div className="ruleNote"><Info size={17}/><span>F1 regulations evolve. This guide is a beginner overview; season-specific rules and scoring should be tied to the selected season in a production deployment.</span></div>
  </div>
