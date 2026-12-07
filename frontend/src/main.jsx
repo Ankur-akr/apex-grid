@@ -1,7 +1,7 @@
 import React, {useMemo, useState} from "react";
 import {createRoot} from "react-dom/client";
 import {motion} from "framer-motion";
-import {Upload, Play, Trophy, Flag, BrainCircuit, BookOpen, Database, Gauge, Download, ChevronRight, Info, Zap, CircleDot, Timer, Wind, Gauge as SpeedIcon, CircleHelp, CarFront, Radio, MapPin, Circle, Users, Linkedin, Github, Instagram, ExternalLink} from "lucide-react";
+import {Upload, Play, Trophy, Flag, BrainCircuit, BookOpen, Database, Gauge, Download, ChevronRight, Info, Zap, CircleDot, Timer, Wind, Gauge as SpeedIcon, CarFront, Radio, Circle, Users, Linkedin, Github, Instagram, ExternalLink} from "lucide-react";
 import {LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, BarChart, Bar} from "recharts";
 import "./styles.css";
 
@@ -178,7 +178,7 @@ function Race({data}){
    {!podium.length && <div className="empty">Run a prediction to generate driver cards.</div>}
    </div>
  </section>
- <section className="panel circuitPanel"><div className="sectionHead"><div><span className="eyebrow">CIRCUIT VIEW</span><h3>Predicted Race Flow</h3></div><span className="microLabel">SIMULATED TELEMETRY</span></div><CircuitGraphic rows={rows}/></section>
+ <section className="panel circuitPanel"><div className="sectionHead"><div><span className="eyebrow">RACE VIEW</span><h3>Race Prediction Showcase</h3></div><span className="microLabel">PREDICTED ORDER</span></div><CircuitGraphic rows={rows}/></section>
  <div className="podium">{rows.slice(0,3).map((r,i)=><div className={"pod "+["p2","p1","p3"][i]} key={r.driver}><span>P{i===1?1:i===0?2:3}</span><strong>{r.driver}</strong><small>{r.constructor}</small><b>{r["Predicted Points"]||0} PTS</b></div>)}</div>
  <Table rows={rows} cols={["Predicted Position","driver","constructor","grid","Predicted","Predicted Points"]}/></div>
 }
@@ -186,9 +186,7 @@ function Race({data}){
 function DriverHelmet({index}){return <div className={`helmet h${index}`}><div className="helmetVisor"></div><div className="helmetStripe"></div><span>{index+1}</span></div>}
 function CircuitGraphic({rows}){
  const top=rows.slice(0,5);
- return <div className="circuitGraphic"><svg viewBox="0 0 900 300" role="img" aria-label="Stylized F1 circuit race flow"><path d="M75 215 C80 80 240 55 330 125 C420 195 500 230 595 170 C690 110 820 115 825 215 C830 270 690 275 615 230 C540 185 470 90 350 80 C230 70 160 155 190 220 C220 280 340 270 420 215" fill="none" stroke="#2a2e35" strokeWidth="24" strokeLinecap="round"/><path d="M75 215 C80 80 240 55 330 125 C420 195 500 230 595 170 C690 110 820 115 825 215 C830 270 690 275 615 230 C540 185 470 90 350 80 C230 70 160 155 190 220 C220 280 340 270 420 215" fill="none" stroke="#e10600" strokeWidth="3" strokeDasharray="7 9"/><circle cx="75" cy="215" r="7" fill="#fff"/><circle cx="825" cy="215" r="7" fill="#e10600"/>
- {top.map((r,i)=><g key={i}><circle cx={150+i*150} cy={150+(i%2)*45} r="5" fill="#fff"/><text x={160+i*150} y={146+(i%2)*45} fill="#c9cbd0" fontSize="11">P{i+1} {r.driver}</text></g>)}
- </svg><div className="circuitLegend"><span><i className="legendDot red"></i>Racing line</span><span><i className="legendDot white"></i>Predicted driver</span><span><MapPin size={12}/>Track map concept</span></div></div>
+ return <div className="racePhotoLayout"><div className="racePhotoGallery"><article className="racePhotoLead"><F1Photo index={0}/><div className="racePhotoCaption"><span className="eyebrow">FORMULA 1 / ON TRACK</span><h4>Every position counts.</h4><PhotoCredit index={0}/></div></article><div className="racePhotoPair">{[[1,"Starting grid"],[2,"Race machinery"]].map(([index,label])=><article className="racePhotoSmall" key={index}><F1Photo index={index}/><div className="racePhotoCaption"><h4>{label}</h4><PhotoCredit index={index}/></div></article>)}</div></div><aside className="raceOrder"><span className="eyebrow">MODEL OUTPUT</span><h4>Predicted top five</h4>{top.length?top.map((r,i)=><div className="raceOrderRow" key={i}><strong>P{i+1}</strong><span>{r.driver}</span></div>):<p>Upload a dataset and run a prediction to see the projected finishing order.</p>}<p className="raceOrderNote">Archive photography is illustrative, not a forecast of a specific race or live telemetry.</p></aside></div>
 }
 
 function Championship({data}){
@@ -217,7 +215,7 @@ function TyreLab(){
 function CarDiagram(){
  const [part,setPart]=useState("frontWing");
  const info={frontWing:["Front Wing","Creates front-end downforce and influences airflow into the car."],floor:["Floor / Ground Effect","The floor generates a large share of aerodynamic downforce."],halo:["Halo","Cockpit protection structure designed to protect the driver's head."],rearWing:["Rear Wing","Balances downforce and drag at the rear of the car."],tyres:["Tyres","The only contact patch with the track; compound choice changes grip and longevity."]};
- return <div className="carDiagram"><div className="carStage"><div className="carPhoto"><F1Photo index={2}/>{[[9,61,'frontWing'],[54,65,'floor'],[44,42,'halo'],[95,40,'rearWing'],[24,60,'tyres']].map(([x,y,key])=><button key={key} type="button" style={{left:x+'%',top:y+'%'}} className={'photoHotspot '+(part===key?'active':'')} onClick={()=>setPart(key)} aria-label={info[key][0]} aria-pressed={part===key} title={info[key][0]}/>)}</div><PhotoCredit index={2}/><div className="carPartButtons">{Object.keys(info).map(key=><button key={key} type="button" aria-pressed={part===key} onClick={()=>setPart(key)}>{info[key][0]}</button>)}</div><div className="carHint"><CircleHelp size={13}/> Click a hotspot</div></div><div className="carInfo"><span className="eyebrow">CAR SYSTEM</span><h4>{info[part][0]}</h4><p>{info[part][1]}</p><div className="carInfoLine"><span>WHY IT MATTERS</span><b>Performance + race strategy</b></div></div></div>
+ return <div className="carDiagram"><div className="carStage"><div className="carPhoto"><F1Photo index={2}/>{[[9,61,'frontWing'],[54,65,'floor'],[44,42,'halo'],[95,40,'rearWing'],[24,60,'tyres']].map(([x,y,key])=><button key={key} type="button" style={{left:x+'%',top:y+'%'}} className={'photoHotspot '+(part===key?'active':'')} onClick={()=>setPart(key)} aria-label={info[key][0]} aria-pressed={part===key} title={info[key][0]}/>)}</div><PhotoCredit index={2}/><div className="carPartButtons">{Object.keys(info).map(key=><button key={key} type="button" aria-pressed={part===key} onClick={()=>setPart(key)}>{info[key][0]}</button>)}</div></div><div className="carInfo"><span className="eyebrow">CAR SYSTEM</span><h4>{info[part][0]}</h4><p>{info[part][1]}</p><div className="carInfoLine"><span>WHY IT MATTERS</span><b>Performance + race strategy</b></div></div></div>
 }
 
 function LearnF1(){
