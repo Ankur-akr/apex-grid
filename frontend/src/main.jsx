@@ -4,9 +4,10 @@ import {motion} from "framer-motion";
 import {Upload, Play, Trophy, Flag, BrainCircuit, BookOpen, Database, Gauge, Download, ChevronRight, Info, Zap, CircleDot, Timer, Wind, Gauge as SpeedIcon, CarFront, Radio, Circle, Users, Linkedin, Github, Instagram, ExternalLink} from "lucide-react";
 import {LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, BarChart, Bar} from "recharts";
 import "./styles.css";
+import {savedRace,historicalSummary} from "./savedRace.js";
 
 const API = (import.meta.env.VITE_API_URL || (["localhost","127.0.0.1"].includes(location.hostname) ? "http://localhost:8000" : "")).replace(/\/$/,"");
-const SAMPLE = (()=>{const names=[["Max Verstappen","Red Bull"],["Charles Leclerc","Ferrari"],["Lewis Hamilton","Mercedes"],["Lando Norris","McLaren"],["George Russell","Mercedes"],["Carlos Sainz","Ferrari"]];const points=[25,18,15,12,10,8];return {model:"Illustrative sample — not ML output",sample:true,race_predictions:[1,2,3].flatMap(round=>names.map(([driver,constructor],i)=>{const p=(i+round-1)%names.length;return {season:2022,round,driver,constructor,grid:i+1,"Predicted Position":p+1,"Predicted Points":points[p]}}))};})();
+
 function raceRows(data){return data?.race_predictions || data?.predictions || []}
 function aggregate(rows,key){const totals=new Map();rows.forEach(r=>totals.set(r[key],(totals.get(r[key])||0)+Number(r["Predicted Points"]||0)));return [...totals.entries()].sort((a,b)=>b[1]-a[1]).map(([name,points],i)=>({[key]:name,Position:i+1,"Predicted Points":points}));}
 function downloadRows(rows){if(!rows.length)return;const cols=["season","round","driver","constructor","grid","Predicted","Predicted Position","Predicted Points"];const quote=v=>'"'+String(v??"").replace(/^[=+@\-\t\r]/,match=>"'"+match).replaceAll('"','""')+'"';const csv=[cols.join(","),...rows.map(r=>cols.map(c=>quote(r[c])).join(","))].join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="apex-grid-results.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -84,7 +85,7 @@ function App(){
       if(id===validationId.current){setDemo(result);if(!result.valid)setError("Dataset validation failed.");}
     }catch(e){if(id===validationId.current)setError(e.message)}finally{if(id===validationId.current)setValidating(false)}
   };
-  const loadDemo=()=>{setData(SAMPLE);setError("");setPage("race")};
+  const loadDemo=()=>{const id=model==="mlp"?"mlp":"linear";setData(savedRace(id));setError("");setPage("race")};
   const evaluate=async()=>{if(!ready||busy)return;setBusy(true);setError("");try{const form=new FormData();form.append("file",file);const result=await apiJSON("/api/evaluate?model="+model,{method:"POST",body:form});setMetrics(old=>({...old,[model]:result}));}catch(e){setError(e.message)}finally{setBusy(false)}};
   const exportExcel=async()=>{if(!ready||busy)return;setBusy(true);setError("");try{const form=new FormData();form.append("file",file);const res=await fetch(API+"/api/export?model="+model,{method:"POST",body:form});if(!res.ok)throw Error("Excel export failed.");const url=URL.createObjectURL(await res.blob());const a=document.createElement("a");a.href=url;a.download="apex-grid-predictions.xlsx";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){setError(e.message)}finally{setBusy(false)}};
   const nav=[
@@ -108,12 +109,12 @@ function App(){
         </div>
       </header>
 
-      {data?.sample && <div className="sampleBanner" role="status">DEMO MODE — illustrative sample results, not trained model predictions.</div>}
+      {data?.sample && <div className="sampleBanner" role="status">OFFLINE DEMO — saved model outputs supplied by the project team; not a new prediction or an actual race result.</div>}
       {error && <div className="error" role="alert"><Info size={16}/>{error}</div>}
 
       {page==="overview" && <Overview setPage={setPage} loadDemo={loadDemo} demo={demo} file={file} model={model} setModel={setModel} run={run} busy={busy} ready={ready} online={online} validating={validating} validate={validate}/>}
       {page==="models" && <ModelLab model={model} setModel={setModel} file={file} run={run} busy={busy} ready={ready} evaluate={evaluate} metrics={metrics} exportExcel={exportExcel}/>}
-      {page==="race" && <Race data={data}/>}
+      {page==="race" && <Race data={data} onSavedModel={id=>setData(savedRace(id))}/>}
       {page==="championship" && <Championship data={data}/>}
       {page==="data" && <DataExplorer file={file} demo={demo}/>}
       {page==="learn" && <LearnF1/>}
@@ -139,9 +140,9 @@ function Overview({setPage,loadDemo,demo,file,model,setModel,run,busy,ready,onli
      </div>
    </section>
    <div className="stats">
-     <Stat label="DATASET" value={demo?.rows?.toLocaleString() || "10,779"} sub="historical records"/>
+     <Stat label="DATASET" value={demo?.rows?.toLocaleString() || historicalSummary.rows.toLocaleString()} sub="historical records"/>
      <Stat label="SEASONS" value={demo?.seasons?.length || "40"} sub={demo?.seasons ? `${demo.seasons[0]} — ${demo.seasons.at(-1)}` : "1983 — 2022"}/>
-     <Stat label="DRIVERS" value={demo?.drivers || "—"} sub="detected drivers"/>
+     <Stat label="DRIVERS" value={demo?.drivers ?? historicalSummary.drivers} sub="detected drivers"/>
      <Stat label="MODELS" value="03" sub="ML engines"/>
    </div>
    <section className="panel predictionPanel">
@@ -150,7 +151,7 @@ function Overview({setPage,loadDemo,demo,file,model,setModel,run,busy,ready,onli
        <div className="drop" role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();if(!busy)document.querySelector('input[type=file]').click()}}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(!busy&&e.dataTransfer.files[0])validate(e.dataTransfer.files[0])}} onClick={()=>!busy&&document.querySelector('input[type=file]').click()}><Upload size={25}/><b>{file ? file.name : "Drop your dataset here"}</b><span>{file ? `${(file.size/1024/1024).toFixed(2)} MB selected` : "CSV or XLSX • click to browse"}</span></div>
        <div className="modelSelect"><label>MODEL</label><select value={model} onChange={e=>setModel(e.target.value)}>{models.map(m=><option value={m.id} key={m.id}>{m.name}</option>)}</select><p>{models.find(m=>m.id===model).desc}</p></div>
        <button className="runBtn" disabled={!ready||busy} onClick={()=>run("/api/predict")}>{busy?<span className="loader"></span>:<Play size={17}/>} {busy?"Running...":"Run Prediction"}</button>
-     </div><div className="actionRow"><button className="ghost" disabled={!ready||busy} onClick={()=>run("/api/simulate")}>Simulate championship</button><button className="ghost" onClick={loadDemo}>Explore sample results</button></div>
+     </div><div className="actionRow"><button className="ghost" disabled={!ready||busy} onClick={()=>run("/api/simulate")}>Simulate championship</button><button className="ghost" onClick={loadDemo}>Explore saved predictions</button></div>
    </section>
    <section className="visualFeature"><div className="weekendPhoto"><F1Photo index={1}/><PhotoCredit index={1}/></div><div><span className="eyebrow">BEGINNER GUIDE</span><h3>From Practice to Podium</h3><p>Understand the F1 weekend before diving into predictions.</p></div></section><section className="threeCards">
      <Feature icon={BrainCircuit} title="3 ML Models" text="Compare Linear Regression, MLP Regressor and XGBoost." onClick={()=>setPage("models")}/>
@@ -168,18 +169,18 @@ function ModelLab({model,setModel,file,run,busy,ready,evaluate,metrics,exportExc
  </div>
 }
 
-function Race({data}){
+function Race({data,onSavedModel}){
  const all=raceRows(data);const races=[...new Set(all.map(r=>`${r.season}/${r.round}`))].sort((a,b)=>{const [y,x]=a.split("/").map(Number),[z,w]=b.split("/").map(Number);return y-z||x-w});const [selected,setSelected]=useState("");const race=races.includes(selected)?selected:races[0];const rows=all.filter(r=>`${r.season}/${r.round}`===race).sort((a,b)=>a["Predicted Position"]-b["Predicted Position"]);
  const podium=rows.slice(0,3);
  const colors=["#f0c75e","#c8cbd1","#b57b4d"];
- return <div className="content"><section className="intro split"><div><span className="eyebrow">RACE CLASSIFICATION</span><h2>Predicted Finish</h2><p>Model: <b>{data?.model || "—"}</b></p></div>{rows[0]?.round&&<div className="roundBox">ROUND <b>{rows[0].round}</b></div>}</section>
- <div className="actionRow"><label>Race <select value={race||""} onChange={e=>setSelected(e.target.value)}>{races.map(k=><option key={k} value={k}>{k.replace("/"," · Round ")}</option>)}</select></label><button className="ghost" disabled={!rows.length} onClick={()=>downloadRows(rows)}><Download size={15}/> Export CSV</button></div><section className="driverShowcase">
+ return <div className="content"><section className="intro split"><div><span className="eyebrow">RACE CLASSIFICATION</span><h2>Predicted Finish</h2><p>Model: <b>{data?.model || "—"}</b></p>{data?.saved&&<p>{data.raceName} · 2024 · Round 14</p>}</div>{rows[0]?.round&&<div className="roundBox">ROUND <b>{rows[0].round}</b></div>}</section>
+ <div className="actionRow">{data?.saved&&<label>Saved model <select value={data.modelId} onChange={e=>onSavedModel(e.target.value)}><option value="linear">Linear Regression</option><option value="mlp">MLP Regressor</option><option value="xgboost" disabled>XGBoost — no saved output</option></select></label>}<label>Race <select value={race||""} onChange={e=>setSelected(e.target.value)}>{races.map(k=><option key={k} value={k}>{k.replace("/"," · Round ")}</option>)}</select></label><button className="ghost" disabled={!rows.length} onClick={()=>downloadRows(rows)}><Download size={15}/> Export CSV</button></div><section className="driverShowcase">
    <div className="sectionHead"><div><span className="eyebrow">DRIVER CARDS</span><h3>Predicted Top Three</h3></div><span className="microLabel">TOP 3 / PREDICTED</span></div>
    <div className="driverCards">{podium.map((r,i)=><motion.div whileHover={{y:-6}} className="driverCard" key={r.driver}>
      <div className="driverCardTop"><span className="driverRank" style={{color:colors[i]}}>P{i+1}</span><span className="driverBadge">{i===0?'PREDICTED WINNER':'PODIUM'}</span></div>
      <div className="driverAvatar"><DriverHelmet index={i}/></div>
      <div className="driverName">{r.driver}</div><div className="driverTeam">{r.constructor || '—'}</div>
-     <div className="driverStats"><span><b>{r["Predicted"] ?? '—'}</b><small>MODEL SCORE</small></span><span><b>{r["Predicted Points"] ?? 0}</b><small>PTS</small></span><span><b>{r.grid ?? '—'}</b><small>GRID</small></span></div>
+     <div className="driverStats"><span><b>{typeof r["Predicted"]==="number"?r["Predicted"].toFixed(3):"—"}</b><small>MODEL SCORE</small></span><span><b>{r["Predicted Points"] ?? 0}</b><small>PTS</small></span><span><b>{r.grid ?? '—'}</b><small>GRID</small></span></div>
    </motion.div>)}
    {!podium.length && <div className="empty">Run a prediction to generate driver cards.</div>}
    </div>
@@ -200,16 +201,16 @@ function Championship({data}){
  const chart=drivers.slice(0,10).map((d,i)=>({name:d.driver,points:d["Predicted Points"]}));
  const rounds=[...new Set(rows.map(r=>r.round))].sort((a,b)=>a-b);const trend=rounds.map(round=>({race:"R"+round,...Object.fromEntries(drivers.slice(0,3).map(d=>[d.driver,rows.filter(r=>r.driver===d.driver&&r.round<=round).reduce((n,r)=>n+Number(r["Predicted Points"]||0),0)]))}));
  const leaders=drivers.slice(0,3);
- return <div className="content"><section className="intro"><span className="eyebrow">SEASON SIMULATION</span><h2>Championship Standings</h2><p>Aggregated predicted points from the uploaded race rounds.</p></section>
+ return <div className="content"><section className="intro"><span className="eyebrow">SEASON SIMULATION</span><h2>{data?.saved?"Single-race Points Preview":"Championship Standings"}</h2><p>{data?.saved?"Only round 14 is included in the supplied saved outputs; these are not full-season standings.":"Aggregated predicted points from the uploaded race rounds."}</p></section>
  <div className="actionRow"><label>Season <select value={season||""} onChange={e=>setSelected(e.target.value)}>{seasons.map(y=><option key={y}>{y}</option>)}</select></label><button className="ghost" disabled={!rows.length} onClick={()=>downloadRows(rows)}>Export season CSV</button></div><p className="microLabel">Modern Grand Prix scoring; sprint points and historical tie-break rules are not simulated.</p><div className="champLeaderStrip">{leaders.map((d,i)=><motion.div whileHover={{scale:1.02}} className="leaderMini" key={d.driver}><span className="leaderPos">0{i+1}</span><div className="leaderAvatar"><DriverHelmet index={i}/></div><div><b>{d.driver}</b><small>{d.constructor || '—'}</small></div><strong>{d["Predicted Points"]||0}<small> PTS</small></strong></motion.div>)}{!leaders.length&&<div className="empty">Run a prediction to populate the championship.</div>}</div>
  <div className="champGrid"><div className="panel"><div className="sectionHead"><h3>Drivers</h3><Trophy size={18}/></div><Table rows={drivers} cols={["Position","driver","Predicted Points"]}/></div>
  <div className="panel"><div className="sectionHead"><h3>Points Distribution</h3></div><ResponsiveContainer width="100%" height={280}><BarChart data={chart} layout="vertical"><CartesianGrid strokeDasharray="3 3" stroke="#25282d"/><XAxis type="number" stroke="#777"/><YAxis type="category" dataKey="name" stroke="#aaa" width={70}/><Tooltip contentStyle={{background:"#111318",border:"1px solid #333"}}/><Bar dataKey="points" fill="#e10600" radius={[0,3,3,0]}/></BarChart></ResponsiveContainer></div></div>
- <section className="panel raceLines"><div className="sectionHead"><div><span className="eyebrow">CHAMPIONSHIP PULSE</span><h3>Predicted Points Trajectory</h3></div><Radio size={18}/></div><ResponsiveContainer width="100%" height={270}><LineChart data={trend}><CartesianGrid strokeDasharray="3 3" stroke="#25282d"/><XAxis dataKey="race" stroke="#777"/><YAxis stroke="#777"/><Tooltip contentStyle={{background:"#111318",border:"1px solid #333"}}/><Line type="monotone" dataKey={drivers[0]?.driver||"Driver 1"} stroke="#e10600" strokeWidth={3} dot={false}/><Line type="monotone" dataKey={drivers[1]?.driver||"Driver 2"} stroke="#8f96a0" strokeWidth={2} dot={false}/><Line type="monotone" dataKey={drivers[2]?.driver||"Driver 3"} stroke="#d9b65c" strokeWidth={2} dot={false}/></LineChart></ResponsiveContainer></section>
+ <section className="panel raceLines"><div className="sectionHead"><div><span className="eyebrow">CHAMPIONSHIP PULSE</span><h3>{data?.saved?"Points from saved race":"Predicted Points Trajectory"}</h3></div><Radio size={18}/></div><ResponsiveContainer width="100%" height={270}><LineChart data={trend}><CartesianGrid strokeDasharray="3 3" stroke="#25282d"/><XAxis dataKey="race" stroke="#777"/><YAxis stroke="#777"/><Tooltip contentStyle={{background:"#111318",border:"1px solid #333"}}/><Line type="monotone" dataKey={drivers[0]?.driver||"Driver 1"} stroke="#e10600" strokeWidth={3} dot={false}/><Line type="monotone" dataKey={drivers[1]?.driver||"Driver 2"} stroke="#8f96a0" strokeWidth={2} dot={false}/><Line type="monotone" dataKey={drivers[2]?.driver||"Driver 3"} stroke="#d9b65c" strokeWidth={2} dot={false}/></LineChart></ResponsiveContainer></section>
  <div className="panel"><div className="sectionHead"><h3>Constructors</h3></div><Table rows={constructors} cols={["Position","constructor","Predicted Points"]}/></div>
  </div>
 }
 
-function DataExplorer({file,demo}){return <div className="content"><section className="intro"><span className="eyebrow">DATA EXPLORER</span><h2>Know your data.</h2><p>Upload a dataset to validate its structure before prediction.</p></section><div className="stats"><Stat label="FILE" value={file?.name||"Demo dataset"} sub={file?"uploaded":"bundled sample"}/><Stat label="ROWS" value={demo?.rows?.toLocaleString()||"10,779"} sub="records"/><Stat label="COLUMNS" value={demo?.columns||78} sub="features / fields"/><Stat label="MISSING" value={demo?.missing_values??"—"} sub="cells"/></div><div className="panel"><div className="sectionHead"><h3>Expected core fields</h3></div><div className="chips">{["season","round","driver","constructor","grid","podium","driver_points","driver_wins","driver_standings_pos","qualifying_time","driver_age"].map(x=><span key={x}>{x}</span>)}</div></div></div>}
+function DataExplorer({file,demo}){return <div className="content"><section className="intro"><span className="eyebrow">DATA EXPLORER</span><h2>Know your data.</h2><p>Upload a dataset to validate its structure before prediction.</p></section><div className="stats"><Stat label="FILE" value={file?.name||"Demo dataset"} sub={file?"uploaded":"bundled sample"}/><Stat label="ROWS" value={demo?.rows?.toLocaleString()||historicalSummary.rows.toLocaleString()} sub="records"/><Stat label="COLUMNS" value={demo?.columns??historicalSummary.columns} sub="features / fields"/><Stat label="MISSING" value={demo?.missing_values??"—"} sub="cells"/></div><div className="panel"><div className="sectionHead"><h3>Expected core fields</h3></div><div className="chips">{["season","round","driver","constructor","grid","podium","driver_points","driver_wins","driver_standings_pos","qualifying_time","driver_age"].map(x=><span key={x}>{x}</span>)}</div></div></div>}
 
 function TyreLab(){
  const tyres=[{name:"SOFT",abbr:"S",life:"Low",grip:"Highest",tone:"soft"},{name:"MEDIUM",abbr:"M",life:"Medium",grip:"Balanced",tone:"medium"},{name:"HARD",abbr:"H",life:"High",grip:"Lower",tone:"hard"},{name:"INTERMEDIATE",abbr:"I",life:"Wet track",grip:"Grooved",tone:"inter"},{name:"WET",abbr:"W",life:"Heavy rain",grip:"Maximum wet",tone:"wet"}];
