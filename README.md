@@ -33,3 +33,10 @@ The frontend defaults to `http://localhost:8000` for the API. Set `VITE_API_URL`
 
 ## Important
 For a production ML study, create a strict time-aware training/evaluation pipeline where all point/standing features are guaranteed to be pre-race snapshots. The app includes a visible leakage note because columns such as current points/standings can leak future information if constructed from post-race data.
+
+## V3: frontend-only deployment and local testing
+Use **Try offline demo** to explore illustrative sample results without an API. These are not trained-model outputs. To run real predictions locally, start both servers using the commands above, upload a validated CSV or XLSX, then select a model. For hosted deployment set `VITE_API_URL` to the HTTPS API origin before building the frontend and set the backend's `CORS_ORIGINS` to the comma-separated allowed frontend origins.
+
+Required input fields: season, round, driver, constructor, grid. Use a complete driver field for each race. Evaluation additionally requires an ordinal finishing-position target called podium. The conservative model feature set uses only the five required fields. Predictions train on historical rows before the earliest requested race; early races may lack sufficient training data. Championship points use modern Grand Prix scoring, not historical regulations or sprint/tie-break rules. Validate the target definition against the dataset documentation before making scientific claims.
+
+Run `npm run build` in frontend and `python -m compileall main.py` in backend before deployment. These checks do not replace integration testing.
