@@ -109,3 +109,67 @@ button:focus-visible,select:focus-visible,.drop:focus-visible{outline:2px solid 
 .tableWrap th,.tableWrap td{font-size:12px}
 .teamCard .socialRow:empty{display:none}
 @media(max-width:720px){.sampleBanner{margin:12px 16px 0}.actionRow select{max-width:100%}.heroBtns button{flex:1 1 auto}.teamCard{padding:16px}}
+
+/* F1 Academy: readable text, stronger contrast and responsive educational layout. */
+.learnPage .intro p{font-size:16px;line-height:1.8;color:#c4c8d0;max-width:78ch}
+.learnPage .intro h2{line-height:1.05}
+.academyNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:24px 0}
+.academyNav button{display:flex;align-items:center;gap:12px;text-align:left;min-height:58px;padding:14px 16px;border:1px solid #383c46;background:#17191e;color:#e0e3e8;font-size:15px;line-height:1.4;font-weight:600;cursor:pointer;border-radius:5px}
+.academyNav button small{font:700 20px "Barlow Condensed",sans-serif;color:#a8adb6}
+.academyNav button.active{background:#2b1416;border-color:#e10600;color:#fff}
+.academyNav button.active small{color:#ff625c}
+.academyHero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);border:1px solid #343840;background:#14161a;min-height:300px;border-radius:6px;overflow:hidden}
+.academyHeroCopy{padding:30px;align-self:center}
+.learnPage .eyebrow{font-size:11px;letter-spacing:1.5px;color:#aeb4bf;font-weight:700}
+.academyHero h3{font:700 clamp(32px,4vw,46px)/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:12px 0;color:#fff}
+.academyHero h4{font-size:18px;margin:0 0 12px;color:#f0a29e}
+.academyHero p,.academyLesson p,.academyExtra p,.learnPage .carInfo p{font-size:16px;line-height:1.75;color:#cbd0d8;margin:0;max-width:75ch}
+.academyPhoto{position:relative;min-height:240px;background:#21242b}
+.academyPhoto img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+.academyPhoto .photoCredit{position:absolute;bottom:0;left:0;right:0;padding:6px 10px;font-size:11px;background:#090a0de6}
+.academyLessons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+.academyLesson{padding:24px;border-radius:5px}
+.academyLesson h3,.academyExtra h3,.academyGlossary h3,.learnPage .carSection h3,.learnPage .tyreLab h3{font:700 26px/1.2 "Barlow Condensed",sans-serif;color:#f5f6f8;margin:12px 0}
+.academyExtra,.academyGlossary{margin:18px 0;padding:24px;border-radius:6px}
+.academyPoints{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:18px}
+.academyPoints>div{display:grid;gap:5px;text-align:center;padding:14px 8px;background:#20232a;border:1px solid #383c46;border-radius:5px}
+.academyPoints small,.academyPoints span{color:#c2c7d0;font-size:12px}
+.academyPoints strong{font-size:26px;color:#fff;font-variant-numeric:tabular-nums}
+.academyFlags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.academyFlags>div{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid #383c46;border-radius:4px;background:#1c1f24}
+.academyFlags i{width:48px;height:34px;border-radius:2px;flex:none}
+.academyFlags .chequered{background:repeating-conic-gradient(#121212 0% 25%,#fff 0% 50%) 0/16px 16px}
+.academyFlags b,.academyFlags span{display:block;font-size:15px;line-height:1.5}
+.academyFlags span{color:#c0c5ce}
+.academyQuiz{display:grid;gap:10px;margin-top:15px}
+.academyQuiz button{text-align:left;font-size:15px;line-height:1.5;min-height:46px;white-space:normal}
+.academyQuiz button[aria-pressed=true]{border-color:#e10600;background:#2b1416}
+.academyFeedback{margin-top:15px!important;padding:14px;background:#22262d;border-left:3px solid #e10600}
+.academyPager{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0;color:#c7cbd3;font-size:14px}
+.academyPager button{min-height:44px;padding:12px 16px;font-size:14px}
+.academyGlossary label{display:block;color:#e0e3e8;font-size:14px;margin:12px 0 8px}
+.academyGlossary input{width:100%;box-sizing:border-box;background:#17191e;color:#fff;border:1px solid #4a505a;padding:13px 14px;font-size:16px;border-radius:4px;margin-bottom:16px}
+.learnPage .glossary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.learnPage .glossary>div{padding:14px;background:#191c22;border:1px solid #343842;border-radius:4px;min-width:0}
+.learnPage .glossary b{font-size:15px;line-height:1.4;color:#f1f3f5;display:block;margin-bottom:5px}
+.learnPage .glossary span{font-size:15px;line-height:1.65;color:#c6cbd4}
+.learnPage .ruleNote{padding:16px;gap:10px}
+.learnPage .ruleNote span{font-size:14px;line-height:1.6;color:#c4c9d2}
+.learnPage .ruleNote a{color:#ffaca8;text-decoration:underline}
+.learnPage .carPartButtons button{font-size:14px;min-height:44px;padding:10px 14px}
+.learnPage .carInfo{min-width:0}
+.learnPage .tyreLab button{min-height:48px}
+.learnPage .tyreLab .tyreInfo,.learnPage .tyreLab p{font-size:15px;line-height:1.65;color:#cbd0d8}
+.learnPage .tyreLab button span,.learnPage .tyreLab button small{font-size:13px}
+.learnPage .sectionHead svg{flex:none;width:22px;height:22px}
+.learnPage button:focus-visible,.learnPage input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:1000px){.academyHero{grid-template-columns:1fr}.academyPhoto{min-height:260px}.academyNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.academyNav{gap:8px}.academyNav button{font-size:13px;padding:10px;gap:7px}.academyHeroCopy,.academyLesson,.academyExtra,.academyGlossary{padding:18px}.academyHero p,.academyLesson p,.academyExtra p,.learnPage .carInfo p{font-size:15px}.academyLessons,.academyFlags,.learnPage .glossary{grid-template-columns:1fr}.academyPhoto{min-height:200px}.academyPoints{gap:6px}.academyPoints>div{padding:10px 3px}.academyPager{gap:6px}.academyPager button{padding:10px;font-size:12px}}
+/* Global readability upgrades without changing the racing visual identity. */
+body{font-size:15px}
+.content .intro p{color:#c3c8d0;font-size:15px;line-height:1.7}
+.sidebar nav button{font-size:14px;line-height:1.4}
+.modelCard p,.teamCard p,.feature p,.raceOrder p,.dataNote{font-size:14px;line-height:1.65;color:#c0c5ce}
+.tableWrap th,.tableWrap td{font-size:13px;line-height:1.5}
+.microLabel{font-size:11px;color:#aeb4bf}
+.stat small,.stat span{color:#b9bec8}
