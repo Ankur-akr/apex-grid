@@ -17,8 +17,8 @@ from xgboost import XGBRegressor
 app = FastAPI(title="APEX GRID API", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(","),
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -55,24 +55,37 @@ def model_factory(name):
         )
     raise HTTPException(400, "Unknown model. Use linear, mlp or xgboost.")
 
-def build_pipeline(df, model_name):
-    drop = [c for c in ["podium", "Predicted", "Predicted Position"] if c in df.columns]
-    X = df.drop(columns=drop, errors="ignore")
-    # Target-like outcome columns are excluded from inference if present.
-    for c in ["finish_position", "position", "result", "points_scored"]:
-        if c in X.columns:
-            X = X.drop(columns=[c])
+REQUIRED = ["season", "round", "driver", "constructor", "grid"]
+# Conservative feature allowlist: exclude current-race results and standings.
+FEATURES = ["season", "round", "driver", "constructor", "grid"]
 
-    numeric = X.select_dtypes(include=[np.number, "bool"]).columns.tolist()
-    categorical = [c for c in X.columns if c not in numeric]
+def validate_input(df):
+    missing = [c for c in REQUIRED if c not in df.columns]
+    if missing:
+        raise HTTPException(400, "Missing required fields: " + ", ".join(missing))
+    if df.empty or df[REQUIRED].isna().any().any():
+        raise HTTPException(400, "Dataset must contain complete race identifiers and grid positions.")
+    for c in ["season", "round", "grid"]:
+        values = pd.to_numeric(df[c], errors="coerce")
+        if values.isna().any() or not np.isfinite(values).all() or (values % 1 != 0).any() or (values < (0 if c == "grid" else 1)).any():
+            raise HTTPException(400, f"Invalid integer values in {c}.")
+        df[c] = values.astype(int)
+    for c in ["driver", "constructor"]:
+        df[c] = df[c].astype(str).str.strip()
+        if df[c].eq("").any():
+            raise HTTPException(400, f"Empty {c} name.")
+    if df.duplicated(["season", "round", "driver"]).any():
+        raise HTTPException(400, "Duplicate driver entries in the same race.")
+    return df
 
-    pre = ColumnTransformer([
-        ("num", Pipeline([("imputer", SimpleImputer(strategy="median")),
-                          ("scale", StandardScaler())]), numeric),
-        ("cat", Pipeline([("imputer", SimpleImputer(strategy="most_frequent")),
-                          ("onehot", OneHotEncoder(handle_unknown="ignore"))]), categorical)
-    ])
-    return X, Pipeline([("pre", pre), ("model", model_factory(model_name))])
+def historical_training(train, inputs):
+    train = validate_input(clean_frame(train))
+    first = inputs.sort_values(["season", "round"]).iloc[0]
+    earlier = (train.season < first.season) | ((train.season == first.season) & (train["round"] < first["round"]))
+    train = train.loc[earlier].copy()
+    if len(train) < 30:
+        raise HTTPException(400, "Not enough historical training rows before the earliest requested race. Select a later season.")
+    return train
 
 def f1_points(position: int, sprint=False):
     race = {1:25,2:18,3:15,4:12,5:10,6:8,7:6,8:4,9:2,10:1}
@@ -80,49 +93,28 @@ def f1_points(position: int, sprint=False):
     return (sprint_points if sprint else race).get(int(position), 0)
 
 def predict_frame(train_df, input_df, model_name):
-    train_df = clean_frame(train_df)
-    input_df = clean_frame(input_df)
-    if TARGET not in train_df.columns:
-        raise HTTPException(400, "Training dataset must contain a 'podium' target column.")
-
-    # Train using the same feature columns available at inference.
-    train_X = train_df.drop(columns=[TARGET])
-    input_X = input_df.copy()
-    input_X = input_X.drop(columns=["podium"], errors="ignore")
-    for c in ["finish_position", "position", "result", "points_scored"]:
-        train_X = train_X.drop(columns=[c], errors="ignore")
-        input_X = input_X.drop(columns=[c], errors="ignore")
-
-    # Align columns. Missing input columns are filled with NaN; extras are ignored.
-    for c in train_X.columns:
-        if c not in input_X.columns:
-            input_X[c] = np.nan
-    input_X = input_X[train_X.columns]
-
-    y = train_df[TARGET].astype(float)
-    numeric = train_X.select_dtypes(include=[np.number, "bool"]).columns.tolist()
-    categorical = [c for c in train_X.columns if c not in numeric]
+    train_df = validate_input(clean_frame(train_df))
+    input_df = validate_input(clean_frame(input_df))
+    if TARGET not in train_df:
+        raise HTTPException(400, "Training dataset lacks the podium target.")
+    y = pd.to_numeric(train_df[TARGET], errors="coerce")
+    # Refuse binary podium labels; this model requires ordinal finishing positions.
+    if y.isna().any() or y.nunique() < 3 or (y < 1).any() or (y % 1 != 0).any():
+        raise HTTPException(400, "The podium target must contain ordinal finishing positions, not binary podium labels.")
+    numeric = ["season", "round", "grid"]
+    categorical = ["driver", "constructor"]
     pre = ColumnTransformer([
-        ("num", Pipeline([("imputer", SimpleImputer(strategy="median")),
-                          ("scale", StandardScaler())]), numeric),
-        ("cat", Pipeline([("imputer", SimpleImputer(strategy="most_frequent")),
-                          ("onehot", OneHotEncoder(handle_unknown="ignore"))]), categorical)
+        ("num", StandardScaler(), numeric),
+        ("cat", OneHotEncoder(handle_unknown="ignore"), categorical)
     ])
     pipe = Pipeline([("pre", pre), ("model", model_factory(model_name))])
-    pipe.fit(train_X, y)
-    pred = pipe.predict(input_X)
-    # A finish position is ordinal and must be clipped to a sensible range.
-    pred = np.clip(pred, 1, 20)
-
+    pipe.fit(train_df[FEATURES], y)
     out = input_df.copy()
-    out["Predicted"] = np.round(pred, 3)
-    # Rank within each race so the predicted classification is unique.
-    if "round" in out.columns:
-        out["Predicted Position"] = out.groupby("round")["Predicted"].rank(method="first", ascending=True).astype(int)
-    else:
-        out["Predicted Position"] = pd.Series(pred).rank(method="first", ascending=True).astype(int)
+    sizes = out.groupby(["season", "round"])["driver"].transform("size")
+    out["Predicted"] = np.round(np.clip(pipe.predict(out[FEATURES]), 1, sizes), 3)
+    out["Predicted Position"] = out.groupby(["season", "round"])["Predicted"].rank(method="first", ascending=True).astype(int)
     out["Predicted Points"] = out["Predicted Position"].map(f1_points)
-    return out, pipe
+    return out.sort_values(["season", "round", "Predicted Position"]), pipe
 
 @app.get("/api/health")
 def health():
@@ -145,8 +137,8 @@ def demo():
 async def validate(file: UploadFile = File(...)):
     content = await file.read()
     df = clean_frame(read_any(content, file.filename))
-    required = ["season", "round", "driver", "constructor"]
-    missing = [c for c in required if c not in df.columns]
+    missing = [c for c in REQUIRED if c not in df.columns]
+    validate_input(df)
     return {
         "valid": not missing,
         "filename": file.filename,
@@ -164,7 +156,8 @@ async def validate(file: UploadFile = File(...)):
 async def predict(file: UploadFile = File(...), model: str = "xgboost"):
     content = await file.read()
     input_df = clean_frame(read_any(content, file.filename))
-    train_df = pd.read_csv(DATASET)
+    input_df = validate_input(input_df)
+    train_df = historical_training(pd.read_csv(DATASET), input_df)
     result, _ = predict_frame(train_df, input_df, model)
     cols = [c for c in ["season","round","driver","constructor","grid","Predicted","Predicted Position","Predicted Points"] if c in result.columns]
     return {"model": model, "rows": len(result), "predictions": result[cols].to_dict(orient="records")}
@@ -173,21 +166,22 @@ async def predict(file: UploadFile = File(...), model: str = "xgboost"):
 async def simulate(file: UploadFile = File(...), model: str = "xgboost"):
     content = await file.read()
     input_df = clean_frame(read_any(content, file.filename))
-    train_df = pd.read_csv(DATASET)
+    input_df = validate_input(input_df)
+    train_df = historical_training(pd.read_csv(DATASET), input_df)
     result, _ = predict_frame(train_df, input_df, model)
     if "round" not in result.columns or "driver" not in result.columns:
         raise HTTPException(400, "Simulation requires round and driver columns.")
 
     result["Predicted Points"] = result["Predicted Position"].map(f1_points)
-    standings = (result.groupby(["driver","constructor"], as_index=False)["Predicted Points"]
+    standings = (result.groupby(["driver"], as_index=False)["Predicted Points"]
                  .sum().sort_values("Predicted Points", ascending=False))
     standings["Position"] = np.arange(1, len(standings)+1)
-    constructors = (standings.groupby("constructor", as_index=False)["Predicted Points"]
+    constructors = (result.groupby("constructor", as_index=False)["Predicted Points"]
                     .sum().sort_values("Predicted Points", ascending=False))
     constructors["Position"] = np.arange(1, len(constructors)+1)
     return {
         "model": model,
-        "race_predictions": result[["season","round","driver","constructor","Predicted","Predicted Position","Predicted Points"]].to_dict(orient="records"),
+        "race_predictions": result[["season","round","driver","constructor","grid","Predicted","Predicted Position","Predicted Points"]].to_dict(orient="records"),
         "drivers": standings.to_dict(orient="records"),
         "constructors": constructors.to_dict(orient="records")
     }
@@ -195,7 +189,7 @@ async def simulate(file: UploadFile = File(...), model: str = "xgboost"):
 @app.post("/api/evaluate")
 async def evaluate(file: UploadFile = File(...), model: str = "xgboost"):
     content = await file.read()
-    df = clean_frame(read_any(content, file.filename))
+    df = validate_input(clean_frame(read_any(content, file.filename)))
     if TARGET not in df.columns:
         raise HTTPException(400, "Evaluation dataset needs a 'podium' target column.")
     # Time-aware split by season when possible.
@@ -205,10 +199,13 @@ async def evaluate(file: UploadFile = File(...), model: str = "xgboost"):
         train_df = df[df["season"] < cutoff]
         test_df = df[df["season"] == cutoff]
     else:
-        cut = int(len(df)*0.8)
-        train_df, test_df = df.iloc[:cut], df.iloc[cut:]
+        rounds = sorted(df["round"].unique())
+        if len(rounds) < 2:
+            raise HTTPException(400, "Evaluation needs at least two historical races.")
+        cutoff = rounds[max(1, int(len(rounds)*0.8)) if len(rounds)>2 else 1]
+        train_df, test_df = df[df["round"] < cutoff], df[df["round"] >= cutoff]
     result, _ = predict_frame(train_df, test_df, model)
-    y = test_df[TARGET].astype(float).to_numpy()
+    y = result[TARGET].astype(float).to_numpy()
     p = result["Predicted"].to_numpy()
     rmse = float(np.sqrt(mean_squared_error(y, p)))
     return {"model": model, "test_rows": len(test_df),
@@ -219,7 +216,8 @@ async def evaluate(file: UploadFile = File(...), model: str = "xgboost"):
 async def export(file: UploadFile = File(...), model: str = "xgboost"):
     content = await file.read()
     input_df = clean_frame(read_any(content, file.filename))
-    train_df = pd.read_csv(DATASET)
+    input_df = validate_input(input_df)
+    train_df = historical_training(pd.read_csv(DATASET), input_df)
     result, _ = predict_frame(train_df, input_df, model)
     buf = io.BytesIO()
     result.to_excel(buf, index=False)
