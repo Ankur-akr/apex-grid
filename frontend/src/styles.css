@@ -37,3 +37,34 @@ body{font-size:16px}.sidebar nav button{font-size:13px;padding:11px 12px}.sideNo
 
 /* Frontend recovery / error state */
 .fatalError{min-height:100vh;display:grid;place-items:center;background:#090a0c;color:#eee;padding:32px;font-family:Inter,system-ui,sans-serif}.fatalError>div{max-width:620px;border:1px solid #333842;background:#111318;padding:36px;box-shadow:0 20px 70px #0008}.fatalError h1{font-family:"Barlow Condensed",sans-serif;font-size:42px;text-transform:uppercase;margin:8px 0 12px}.fatalError p{color:#b8bcc3;line-height:1.7}.fatalError button{margin-top:16px;background:#e10600;color:#fff;border:0;padding:12px 18px;font-weight:700;cursor:pointer}.fatalError small{display:block;margin-top:16px;color:#777d86}.tableWrap{overflow:auto}.tableWrap table{width:100%;border-collapse:collapse}.tableWrap th,.tableWrap td{padding:11px 12px;border-bottom:1px solid #292d34;text-align:left;white-space:nowrap}.tableWrap th{color:#777d86;font-size:9px;text-transform:uppercase;letter-spacing:.8px}.tableWrap td{color:#d7d9dd;font-size:12px}.empty{padding:20px;color:#777d86}
+
+
+/* Photographic motorsport treatment; scoped to decorative visual sections. */
+.hero{isolation:isolate;background:#101216;min-height:440px}
+.heroImage{opacity:1;z-index:-1}
+.heroImage img{object-position:70% 50%;filter:saturate(.9) contrast(1.08)}
+.heroImage:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#08090bf5 0%,#08090bd9 30%,#08090b55 65%,#08090b38 100%),linear-gradient(0deg,#08090bd9,transparent 40%)}
+.hero:after{opacity:.35}
+.hero p{color:#d0d2d6}
+.hero .photoCredit{position:absolute;bottom:8px;right:12px;z-index:2}
+.photoCredit{display:block;font-size:9px;line-height:1.5;color:#a6aab2;background:#0b0c10d9;padding:4px 8px}
+.photoCredit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.weekendPhoto{position:relative;min-width:0;align-self:stretch;padding:0!important;background:#111318}
+.visualFeature .weekendPhoto img{display:block;width:100%;height:100%;min-height:230px;max-height:320px;object-fit:cover;object-position:center;opacity:1}
+.weekendPhoto .photoCredit{position:absolute;bottom:0;left:0}
+.learnHero{min-height:220px;isolation:isolate;background:#101216;padding-right:35%;align-items:center}
+.learnHero .learnCar{inset:0 0 0 auto;width:65%;height:100%;object-fit:cover;object-position:center;opacity:.85;z-index:-2}
+.learnHero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#111318 24%,#111318ed 42%,#11131830 100%);z-index:-1}
+.learnHero>.photoCredit{position:absolute!important;right:8px;bottom:5px;z-index:2!important}
+.carStage{overflow:hidden;padding-bottom:22px}
+.carPhoto{position:relative;width:100%;aspect-ratio:16/9;background:#111318;overflow:hidden}
+.carPhoto img{display:block;width:100%;height:100%;object-fit:contain}
+.photoHotspot{position:absolute;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;background:#e10600d9;border:2px solid #fff;box-shadow:0 0 0 5px #e1060040;cursor:pointer}
+.photoHotspot.active,.photoHotspot:hover{background:#fff;border-color:#e10600}
+.photoHotspot:focus-visible,.carPartButtons button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.carPartButtons{display:flex;flex-wrap:wrap;gap:6px;padding:10px}
+.carPartButtons button{background:#17191e;color:#ddd;border:1px solid #383c44;padding:7px 10px;font-size:11px;cursor:pointer}
+.carPartButtons button[aria-pressed=true]{border-color:#e10600;background:#36100e;color:#fff}
+.carHint{bottom:5px}
+@media(max-width:1050px){.heroImage img{object-position:65% center}.heroImage:after{background:linear-gradient(90deg,#08090bee,#08090b88 65%,#08090b44)}.learnHero{padding-right:25%}}
+@media(max-width:720px){.hero{min-height:390px}.heroImage img{object-position:65% center}.heroImage:after{background:linear-gradient(90deg,#08090bf0,#08090b88),linear-gradient(0deg,#08090bc9,transparent)}.learnHero{padding:24px 18px 35px;min-height:200px}.learnHero .learnCar{width:100%;opacity:.45}.learnHero:before{background:linear-gradient(90deg,#111318eb,#11131866)}.visualFeature .weekendPhoto img{min-height:180px;height:180px}.photoHotspot{width:20px;height:20px}}
