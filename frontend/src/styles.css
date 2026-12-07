@@ -94,3 +94,18 @@ body{font-size:16px}.sidebar nav button{font-size:13px;padding:11px 12px}.sideNo
 .raceOrder .raceOrderNote{margin-top:20px;border-top:1px solid #292d34;padding-top:12px;color:#898e96}
 @media(max-width:1050px){.racePhotoLayout{grid-template-columns:1fr}}
 @media(max-width:540px){.racePhotoPair{grid-template-columns:1fr}.racePhotoLead{aspect-ratio:4/3}.racePhotoCaption{padding:10px}}
+
+/* V3 functional controls and status */
+.brandLogo{display:block;object-fit:contain}
+.sideNote .dot.offline{background:#e8a44a;box-shadow:none}
+.sampleBanner{margin:16px 38px 0;padding:12px 16px;border:1px solid #654b24;background:#231d13;color:#eed5a3;font-size:12px;font-weight:600}
+.actionRow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0}
+.actionRow label{display:flex;gap:10px;align-items:center;font-size:13px;color:#bfc3ca}
+.actionRow select{background:#15171c;color:#eee;border:1px solid #393d45;padding:10px;border-radius:4px;min-width:130px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,.drop:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.heroBtns{flex-wrap:wrap}
+.driverCard .driverBadge{font-size:9px}
+.tableWrap th,.tableWrap td{font-size:12px}
+.teamCard .socialRow:empty{display:none}
+@media(max-width:720px){.sampleBanner{margin:12px 16px 0}.actionRow select{max-width:100%}.heroBtns button{flex:1 1 auto}.teamCard{padding:16px}}
